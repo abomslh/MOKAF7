@@ -925,12 +925,80 @@
   measurementId: "G-2B1YSN2EGB"
 };
     
+    // ==================== أدوات معالجة الأخطاء ====================
+    // تسجيل الأخطاء مع سياقها بدلاً من تجاهلها بصمت
+    function logError(context, error) {
+      console.error('[MOKAF7] ' + context + ':', error);
+    }
+
+    // تشغيل دالة بأمان: أي خطأ يُسجَّل مع سياقه ولا يوقف بقية الصفحة
+    function runSafely(context, fn) {
+      return function() {
+        try {
+          return fn.apply(this, arguments);
+        } catch (error) {
+          logError(context, error);
+        }
+      };
+    }
+
+    // البحث عن عنصر مع الإبلاغ عند غيابه
+    function findElement(selector, context) {
+      const element = document.querySelector(selector);
+      if (!element) {
+        logError(context, new Error('Missing required element: ' + selector));
+      }
+      return element;
+    }
+
+    // الوصول إلى التخزين المحلي قد يفشل (وضع التصفح الخاص، تعطيل الكوكيز)
+    const memoryStorage = {};
+    function storageGet(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch (error) {
+        logError('localStorage.getItem("' + key + '")', error);
+        return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+      }
+    }
+    function storageSet(key, value) {
+      memoryStorage[key] = value;
+      try {
+        window.localStorage.setItem(key, value);
+        return true;
+      } catch (error) {
+        logError('localStorage.setItem("' + key + '")', error);
+        return false;
+      }
+    }
+
+    // إظهار الأخطاء التي لا يلتقطها أي معالج بدلاً من فقدانها
+    window.addEventListener('error', (event) => {
+      logError('Uncaught error', event.error || event.message);
+    });
+    window.addEventListener('unhandledrejection', (event) => {
+      logError('Unhandled promise rejection', event.reason);
+    });
+
     // Initialize Firebase
-    firebase.initializeApp(firebaseConfig);
-    const database = firebase.database();
+    let database = null;
+    if (typeof firebase === 'undefined') {
+      logError('Firebase initialization', new Error('Firebase SDK failed to load'));
+    } else {
+      try {
+        firebase.initializeApp(firebaseConfig);
+        database = firebase.database();
+      } catch (error) {
+        logError('Firebase initialization', error);
+      }
+    }
 
     // كلمة السر الجديدة
-    
+    const ADMIN_PASSWORD = typeof window.ADMIN_PASSWORD === 'string' ? window.ADMIN_PASSWORD : '';
+    if (!ADMIN_PASSWORD) {
+      logError('Admin mode', new Error('ADMIN_PASSWORD is not configured; admin mode is disabled'));
+    }
+
     let isAdmin = false;
     let keySequence = [];
     let isGyroActive = false;
@@ -938,22 +1006,24 @@
     let gyroTimeout;
      
     // عناصر التحكم
-    const customCursor = document.getElementById('custom-cursor');
-    const container = document.getElementById('circular-container');
-    const adminPanel = document.getElementById('adminPanel');
-    const saveBtn = document.getElementById('saveBtn');
-    const addSocialBtn = document.getElementById('addSocialBtn');
-    const exitAdminBtn = document.getElementById('exitAdminBtn');
-    const socialLinksContainer = document.getElementById('socialLinksContainer');
-    const socialIcons = document.querySelector('.social-icons');
-    const nameInput = document.getElementById('nameInput');
-    const aboutInput = document.getElementById('aboutInput');
-    const profileName = document.querySelector('.profile-name');
-    const aboutText = document.querySelector('.about-me p');
-    const gyroIndicator = document.getElementById('gyroIndicator');
+    const customCursor = findElement('#custom-cursor', 'Custom cursor setup');
+    const container = findElement('#circular-container', 'Container setup');
+    const adminPanel = findElement('#adminPanel', 'Admin panel setup');
+    const saveBtn = findElement('#saveBtn', 'Admin panel setup');
+    const addSocialBtn = findElement('#addSocialBtn', 'Admin panel setup');
+    const exitAdminBtn = findElement('#exitAdminBtn', 'Admin panel setup');
+    const socialLinksContainer = findElement('#socialLinksContainer', 'Admin panel setup');
+    const socialIcons = findElement('.social-icons', 'Admin panel setup');
+    const nameInput = findElement('#nameInput', 'Admin panel setup');
+    const aboutInput = findElement('#aboutInput', 'Admin panel setup');
+    const profileName = findElement('.profile-name', 'Admin panel setup');
+    const aboutText = findElement('.about-me p', 'Admin panel setup');
+    const gyroIndicator = findElement('#gyroIndicator', 'Gyroscope setup');
 
     // ==================== نظام التحكم السري ====================
-    document.addEventListener('keydown', (e) => {
+    document.addEventListener('keydown', runSafely('Admin key sequence', (e) => {
+      if (!ADMIN_PASSWORD || typeof e.key !== 'string') return;
+
       keySequence.push(e.key.toLowerCase());
       if (keySequence.length > ADMIN_PASSWORD.length) {
         keySequence.shift();
@@ -963,10 +1033,15 @@
         activateAdminMode();
         keySequence = [];
       }
-    });
+    }));
 
     // تفعيل وضع المدير
     function activateAdminMode() {
+      if (!adminPanel || !nameInput || !aboutInput || !profileName || !aboutText) {
+        logError('Activate admin mode', new Error('Admin panel elements are missing'));
+        return;
+      }
+
       isAdmin = true;
       document.body.classList.add('edit-mode');
       adminPanel.style.display = 'block';
@@ -983,15 +1058,28 @@
     function deactivateAdminMode() {
       isAdmin = false;
       document.body.classList.remove('edit-mode');
-      adminPanel.style.display = 'none';
+      if (adminPanel) {
+        adminPanel.style.display = 'none';
+      }
     }
 
     // تحميل روابط التواصل للتعديل
     function loadSocialLinksForEditing() {
+      if (!socialLinksContainer) {
+        logError('Load social links', new Error('Missing required element: #socialLinksContainer'));
+        return;
+      }
+
       socialLinksContainer.innerHTML = '';
       
       document.querySelectorAll('.social-icon').forEach((icon, index) => {
-        const platform = icon.querySelector('i').className.split(' ')[1];
+        const iconElement = icon.querySelector('i');
+        if (!iconElement) {
+          logError('Load social links', new Error('Social icon without an <i> element was skipped'));
+          return;
+        }
+
+        const platform = iconElement.className.split(' ')[1];
         const url = icon.href;
         
         const linkDiv = document.createElement('div');
@@ -1025,11 +1113,20 @@
     // حذف رابط تواصل
     function removeSocialLink(button) {
       const linkItem = button.closest('.social-link-item');
+      if (!linkItem) {
+        logError('Remove social link', new Error('No .social-link-item ancestor found'));
+        return;
+      }
       linkItem.remove();
     }
 
     // حفظ التغييرات
-    saveBtn.addEventListener('click', () => {
+    if (saveBtn) saveBtn.addEventListener('click', runSafely('Save admin changes', () => {
+      if (!profileName || !aboutText || !nameInput || !aboutInput || !socialIcons) {
+        logError('Save admin changes', new Error('Admin panel elements are missing'));
+        return;
+      }
+
       // تحديث الاسم والنبذة
       profileName.textContent = nameInput.value;
       aboutText.textContent = aboutInput.value;
@@ -1039,8 +1136,15 @@
       
       // إضافة روابط التواصل الجديدة
       document.querySelectorAll('#socialLinksContainer .social-link-item').forEach(linkItem => {
-        const platform = linkItem.querySelector('.platform-select').value;
-        const url = linkItem.querySelector('.url-input').value;
+        const platformSelect = linkItem.querySelector('.platform-select');
+        const urlInput = linkItem.querySelector('.url-input');
+        if (!platformSelect || !urlInput) {
+          logError('Save admin changes', new Error('Incomplete social link row was skipped'));
+          return;
+        }
+
+        const platform = platformSelect.value;
+        const url = urlInput.value;
         
         if (url) {
           const newIcon = document.createElement('a');
@@ -1055,10 +1159,15 @@
       
       alert('تم حفظ التغييرات بنجاح!');
       deactivateAdminMode();
-    });
+    }));
 
     // إضافة منصة جديدة
-    addSocialBtn.addEventListener('click', () => {
+    if (addSocialBtn) addSocialBtn.addEventListener('click', runSafely('Add social platform', () => {
+      if (!socialLinksContainer) {
+        logError('Add social platform', new Error('Missing required element: #socialLinksContainer'));
+        return;
+      }
+
       const newLinkDiv = document.createElement('div');
       newLinkDiv.className = 'social-link-item';
       const newIndex = document.querySelectorAll('.social-link-item').length;
@@ -1088,13 +1197,13 @@
       `;
       
       socialLinksContainer.appendChild(newLinkDiv);
-    });
+    }));
 
     // إغلاق لوحة التحكم
-    exitAdminBtn.addEventListener('click', deactivateAdminMode);
+    if (exitAdminBtn) exitAdminBtn.addEventListener('click', runSafely('Close admin panel', deactivateAdminMode));
 
     // ==================== إعداد المؤشر المخصص ====================
-    document.addEventListener('mousemove', function(e) {
+    if (customCursor) document.addEventListener('mousemove', function(e) {
       customCursor.style.left = e.clientX + 'px';
       customCursor.style.top = e.clientY + 'px';
       
@@ -1107,13 +1216,13 @@
       }
     });
 
-    document.addEventListener('mousedown', function(e) {
+    if (customCursor) document.addEventListener('mousedown', function(e) {
       if (e.button === 0) {
         customCursor.classList.add('click');
       }
     });
 
-    document.addEventListener('mouseup', function(e) {
+    if (customCursor) document.addEventListener('mouseup', function(e) {
       if (e.button === 0) {
         customCursor.classList.remove('click');
       }
@@ -1121,6 +1230,8 @@
 
     // ==================== حركة الدائرة مع الماوس/الجيروسكوب ====================
     function updateContainerPosition(x, y) {
+      if (!container) return;
+
       const containerRect = container.getBoundingClientRect();
       const containerCenterX = containerRect.left + containerRect.width / 2;
       const containerCenterY = containerRect.top + containerRect.height / 2;
@@ -1148,11 +1259,11 @@
     }
 
     // حركة الماوس العادية
-    document.addEventListener('mousemove', function(e) {
+    document.addEventListener('mousemove', runSafely('Container mouse tracking', function(e) {
       if (!isGyroActive) {
         updateContainerPosition(e.clientX, e.clientY);
       }
-    });
+    }));
 
     // ==================== منع النقر بالزر الأيمن ====================
     document.addEventListener('contextmenu', function(e) {
@@ -1182,7 +1293,7 @@
     });
 
     // دعم تفاعل اللمس
-    container.addEventListener('touchstart', function() {
+    if (container) container.addEventListener('touchstart', function() {
       container.classList.add('animated');
       setTimeout(() => container.classList.remove('animated'), 700);
     });
@@ -1190,7 +1301,7 @@
     // ==================== نظام الجيروسكوب ====================
     function setupGyro() {
       if (window.DeviceOrientationEvent) {
-        window.addEventListener('deviceorientation', handleOrientation);
+        window.addEventListener('deviceorientation', runSafely('Gyroscope orientation', handleOrientation));
       }
     }
 
@@ -1205,19 +1316,19 @@
       if (beta !== null && gamma !== null) {
         if (!isGyroActive) {
           isGyroActive = true;
-          gyroIndicator.style.display = 'block';
-          customCursor.style.display = 'none';
-          container.classList.add('gyro-active');
+          if (gyroIndicator) gyroIndicator.style.display = 'block';
+          if (customCursor) customCursor.style.display = 'none';
+          if (container) container.classList.add('gyro-active');
         }
         
         // إعادة تعيين المهلة لإخفاء المؤشر
         clearTimeout(gyroTimeout);
-        gyroTimeout = setTimeout(() => {
+        gyroTimeout = setTimeout(runSafely('Gyroscope timeout', () => {
           isGyroActive = false;
-          gyroIndicator.style.display = 'none';
-          customCursor.style.display = 'block';
-          container.classList.remove('gyro-active');
-        }, 2000);
+          if (gyroIndicator) gyroIndicator.style.display = 'none';
+          if (customCursor) customCursor.style.display = 'block';
+          if (container) container.classList.remove('gyro-active');
+        }), 2000);
         
         // تحويل قيم الجيروسكوب إلى إحداثيات الشاشة
         const screenWidth = window.innerWidth;
@@ -1237,69 +1348,110 @@
 
     // ==================== نظام عداد الزوار مع Firebase ====================
     function updateVisitorCount() {
-      const visitorId = localStorage.getItem('visitorId') || 
+      if (!database) {
+        logError('Visitor counter', new Error('Firebase database is unavailable'));
+        return;
+      }
+
+      const visitorId = storageGet('visitorId') || 
                        'visitor_' + Math.random().toString(36).substr(2, 9);
-      localStorage.setItem('visitorId', visitorId);
+      storageSet('visitorId', visitorId);
       
       const today = new Date().toDateString();
-      const lastVisit = localStorage.getItem('lastVisit');
+      const lastVisit = storageGet('lastVisit');
       
       if (lastVisit !== today) {
         const visitorsRef = database.ref('visitors');
         
         visitorsRef.transaction((currentData) => {
           const data = currentData || { count: 0, visitors: {} };
+          if (!data.visitors) {
+            data.visitors = {};
+          }
           if (!data.visitors[visitorId] || data.visitors[visitorId] !== today) {
             data.count = (data.count || 0) + 1;
             data.visitors[visitorId] = today;
           }
           return data;
+        }, (error, committed) => {
+          if (error) {
+            logError('Visitor counter transaction', error);
+            return;
+          }
+          if (!committed) {
+            logError('Visitor counter transaction', new Error('Transaction was aborted'));
+            return;
+          }
+          // تسجيل الزيارة محلياً فقط بعد نجاح الكتابة
+          storageSet('lastVisit', today);
         });
-        
-        localStorage.setItem('lastVisit', today);
       }
 
       // مراقبة التغييرات في الوقت الحقيقي
-      database.ref('visitors/count').on('value', (snapshot) => {
-        document.getElementById('visitorCount').textContent = snapshot.val() || 0;
+      database.ref('visitors/count').on('value', runSafely('Visitor count listener', (snapshot) => {
+        const visitorCountElement = document.getElementById('visitorCount');
+        if (!visitorCountElement) {
+          logError('Visitor count listener', new Error('Missing required element: #visitorCount'));
+          return;
+        }
+        visitorCountElement.textContent = snapshot.val() || 0;
+      }), (error) => {
+        logError('Visitor count listener', error);
       });
     }
 
     // ==================== نظام الإعجاب مع Firebase ====================
     function setupReactions() {
-      const userId = localStorage.getItem('userReactionId') || 
+      if (!database) {
+        logError('Reactions', new Error('Firebase database is unavailable'));
+        return;
+      }
+
+      const userId = storageGet('userReactionId') || 
                     'user_' + Math.random().toString(36).substr(2, 9);
-      localStorage.setItem('userReactionId', userId);
+      storageSet('userReactionId', userId);
 
       const reactionsRef = database.ref('reactions');
       
       // مراقبة التغييرات في الوقت الحقيقي
-      reactionsRef.on('value', (snapshot) => {
+      reactionsRef.on('value', runSafely('Reactions listener', (snapshot) => {
         const data = snapshot.val() || { likes: 0, dislikes: 0, likedBy: {}, dislikedBy: {} };
         
-        document.getElementById('likeCount').textContent = data.likes || 0;
-        document.getElementById('dislikeCount').textContent = data.dislikes || 0;
-        
-        // تحديث حالة الأزرار
+        const likeCount = document.getElementById('likeCount');
+        const dislikeCount = document.getElementById('dislikeCount');
         const likeBtn = document.getElementById('likeBtn');
         const dislikeBtn = document.getElementById('dislikeBtn');
         
-        likeBtn.classList.toggle('active', data.likedBy && data.likedBy[userId]);
-        dislikeBtn.classList.toggle('active', data.dislikedBy && data.dislikedBy[userId]);
+        if (!likeCount || !dislikeCount || !likeBtn || !dislikeBtn) {
+          logError('Reactions listener', new Error('Reaction elements are missing from the page'));
+          return;
+        }
+        
+        likeCount.textContent = data.likes || 0;
+        dislikeCount.textContent = data.dislikes || 0;
+        
+        // تحديث حالة الأزرار
+        likeBtn.classList.toggle('active', Boolean(data.likedBy && data.likedBy[userId]));
+        dislikeBtn.classList.toggle('active', Boolean(data.dislikedBy && data.dislikedBy[userId]));
+      }), (error) => {
+        logError('Reactions listener', error);
       });
     }
 
     // استدعاء الدوال عند تحميل الصفحة
+    // كل دالة معزولة حتى لا يمنع فشل إحداها تشغيل البقية
     window.addEventListener('DOMContentLoaded', () => {
-      updateVisitorCount();
-      setupReactions();
-      setupGyro();
+      runSafely('Visitor counter setup', updateVisitorCount)();
+      runSafely('Reactions setup', setupReactions)();
+      runSafely('Gyroscope setup', setupGyro)();
     });
   </script>
   <script>
     (function() {
       // منع جميع اختصارات أدوات المطورين وطرق عرض الكود
       document.addEventListener('keydown', function(e) {
+        if (typeof e.key !== 'string') return;
+
         if (
           e.key === 'F12' ||
           (e.ctrlKey && e.shiftKey && (e.key.toLowerCase() === 'i' || e.key.toLowerCase() === 'j' || e.key.toLowerCase() === 'c')) ||
