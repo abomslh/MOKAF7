@@ -6,55 +6,43 @@
   <title>MOKAF7</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap');
-    :root { --primary-color: #f0e1ba; --secondary-color: #daca85; --accent-color: #9b59b6; --light-color: #ecf0f1; --highlight: #fdfdfd; --dark-overlay: rgba(255, 239, 187, 0.87); }
-    * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
-    body { font-family: 'Tajawal', sans-serif; color: var(--light-color); min-height: 100vh; display: flex; justify-content: center; align-items: center; text-align: center; padding: 20px; background-image: url('msl7.png'); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; }
-    #custom-cursor { position: fixed; width: 40px; height: 40px; background-image: url('hand-cursor.png'); background-size: contain; background-repeat: no-repeat; pointer-events: none; z-index: 99999; transition: transform 0.05s ease; }
-    #custom-cursor.hover { background-image: url('hand-pointer.png'); transform: scale(1.2); }
-    #custom-cursor.click { background-image: url('hand-click.png'); transform: scale(0.9); }
-    .container { width: 90%; max-width: 550px; height: auto; aspect-ratio: 1/1; position: relative; border-radius: 50%; overflow: hidden; box-shadow: 0 0 50px rgba(0,0,0,0.5); transition: transform 0.6s cubic-bezier(0.3,0.7,0.4,1.5), width 0.6s, height 0.6s; background: radial-gradient(circle, var(--dark-overlay) 0%, rgba(95,79,74,0.781) 100%); backdrop-filter: blur(10px); transform-style: preserve-3d; perspective: 1000px; margin: 20px; display: flex; justify-content: center; align-items: center; }
-    .power-line { position: absolute; height: 3px; background: linear-gradient(90deg,rgba(255,255,255,0.8),rgba(255,255,255,0.2)); transform-origin: 0 0; display: none; z-index: 100; }
-    .play-button { position: fixed; top: 20px; right: 20px; width: 60px; height: 60px; background: rgb(218,202,158); border-radius: 50%; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 100; transition: all 0.3s ease; }
-    .play-button::before { content: ""; width: 0; height: 0; border-top: 15px solid transparent; border-bottom: 15px solid transparent; border-left: 25px solid white; margin-left: 5px; }
-    .play-button:hover { transform: scale(1.1); background: rgb(153,75,153); }
-    .hoop-target { position: absolute; width: 80px; height: 10px; top: 86px; left: 60px; background: rgba(255,0,0,0); z-index: 51; }
-    .container.hover-top { transform: perspective(1000px) rotateX(8deg); }
-    .container.hover-bottom { transform: perspective(1000px) rotateX(-8deg); }
-    .container.hover-left { transform: perspective(1000px) rotateY(-8deg); }
-    .container.hover-right { transform: perspective(1000px) rotateY(8deg); }
-    .container:hover { box-shadow: 0 0 80px rgba(0,0,0,0.4); }
-    .container::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(circle at center,rgba(221,203,144,0.1) 0%,rgba(155,89,182,0.05) 40%,transparent 70%); z-index: 0; border-radius: 50%; }
-    .content-wrapper { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(1); width: 85%; height: 85%; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 2; transition: opacity 0.5s ease; overflow: hidden; }
-    .profile-section { width: 100%; position: relative; display: flex; flex-direction: column; align-items: center; }
-    .profile-img-container { width: 160px; height: 160px; margin-bottom: 10px; position: relative; border-radius: 50%; background: rgba(0,0,0,0.2); box-shadow: 0 10px 20px rgba(0,0,0,0.2),inset 0 0 15px rgba(236,1,1,0.2); padding: 5px; overflow: hidden; border: 2px solid rgba(214,181,33,0.5); }
-    .profile-img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 2px solid var(--secondary-color); transition: transform 0.3s ease; }
-    .profile-img:hover { transform: scale(1.05); }
-    .highlight-circle { position: absolute; top: -5px; left: -5px; right: -5px; bottom: -5px; border-radius: 50%; border: 2px solid rgba(231,76,60,0.4); animation: pulse 4s infinite; }
-    @keyframes pulse { 0% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.05); opacity: 0.3; } 100% { transform: scale(1); opacity: 0.5; } }
-    .profile-name { font-size: 22px; font-weight: 700; color: var(--highlight); margin-bottom: 10px; text-shadow: 1px 1px 3px rgba(0,0,0,0.5); }
-    .social-icons { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 15px 0; width: 80%; flex-wrap: wrap; }
-    .social-icon { width: 35px; height: 35px; display: flex; justify-content: center; align-items: center; background: linear-gradient(145deg,rgba(184,175,128,0.4),rgba(173,162,124,0.4)); border-radius: 50%; color: var(--light-color); font-size: 15px; transition: all 0.3s ease; box-shadow: 0 4px 8px rgba(0,0,0,0.2); border: 1px solid rgba(0,0,0,0.3); position: relative; }
-    .social-icon:hover { transform: translateY(-3px) scale(1.1); box-shadow: 0 7px 15px rgba(0,0,0,0.3); background: linear-gradient(145deg,rgba(231,76,60,0.6),rgba(155,89,182,0.6)); color: #fff; }
-    .about-me { background: rgba(51,51,51,0.26); border-radius: 20px; padding: 20px; position: relative; box-shadow: inset 0 0 10px rgba(0,0,0,0.3); text-align: center; line-height: 1.6; width: 90%; max-height: 180px; overflow-y: auto; margin-top: 5px; border: 1px solid rgba(0,0,0,0.3); }
-    .about-me::-webkit-scrollbar { width: 5px; }
-    .about-me::-webkit-scrollbar-track { background: rgba(255,224,158,0.281); border-radius: 10px; }
-    .about-me::-webkit-scrollbar-thumb { background: rgba(245,230,162,0.5); border-radius: 10px; }
-    .about-me h2 { margin-bottom: 10px; font-size: 20px; color: var(--highlight); position: relative; display: inline-block; }
-    .about-me h2::after { content: ""; position: absolute; bottom: -3px; left: 25%; width: 50%; height: 2px; background: linear-gradient(90deg,transparent,var(--secondary-color),transparent); }
-    .about-me p { font-size: 14px; margin-bottom: 8px; }
-    .glow-effect { position: absolute; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(ellipse at center,rgba(52,152,219,0.2) 0%,rgba(155,89,182,0.1) 40%,rgba(231,76,60,0) 70%); animation: glow 5s infinite alternate; z-index: 1; }
-    @keyframes glow { 0% { opacity: 0.3; } 100% { opacity: 0.7; } }
-    .orbit { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%; border: 1px dashed rgba(231,76,60,0.2); animation: spin 30s linear infinite; }
-    .orbit:nth-child(1) { width: 90%; height: 90%; top: 5%; left: 5%; }
-    .orbit:nth-child(2) { width: 95%; height: 95%; top: 2.5%; left: 2.5%; border: 1px dashed rgba(155,89,182,0.2); animation-duration: 40s; animation-direction: reverse; }
-    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    .container.animated { animation: bounce 0.7s ease-in-out; }
-    @keyframes bounce { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
-    @keyframes score { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.5; } 100% { transform: scale(1); opacity: 1; } }
-    .score-effect { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); font-size: 36px; font-weight: bold; color: gold; text-shadow: 0 0 10px rgba(0,0,0,0.5); opacity: 0; pointer-events: none; z-index: 1000; }
-    .score-effect.show { animation: score-anim 1s forwards; }
-    @keyframes score-anim { 0% { opacity: 0; transform: translate(-50%,0); } 20% { opacity: 1; transform: translate(-50%,-20px); } 80% { opacity: 1; transform: translate(-50%,-60px); } 100% { opacity: 0; transform: translate(-50%,-80px); } }
-    .admin-panel { position: fixed; bottom: 20px; right: 20px; background: rgba(0,0,0,0.9); padding: 15px; border-radius: 15px; z-index: 10000; width: 300px; display: none; border: 2px solid #9b59b6; box-shadow: 0 0 20px rgba(0,0,0,0.7); }
+    :root {
+      --primary-color: #f0e1ba;
+      --secondary-color: #daca85;
+      --accent-color: #9b59b6;
+      --light-color: #ecf0f1;
+      --highlight: #fdfdfd;
+      --dark-overlay: rgba(255, 239, 187, 0.87);
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      cursor: none !important;
+    }
+    
+    body {
+      font-family: 'Tajawal', sans-serif;
+      color: var(--light-color);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+      background-image: url('msl7.png');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+    }
     
     #custom-cursor {
       position: fixed;
@@ -756,14 +744,6 @@
       }
     }
     
-    /* منع تحديد النص */
-    body {
-      user-select: none;
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      -ms-user-select: none;
-    }
-    
     @media (min-width: 1200px) {
       .container {
         max-width: 600px;
@@ -952,6 +932,65 @@
     const aboutText = document.querySelector('.about-me p');
     const gyroIndicator = document.getElementById('gyroIndicator');
 
+    // ==================== أدوات مشتركة ====================
+    // منع السلوك الافتراضي لمجموعة من أحداث المتصفح
+    function blockDefaultEvents(eventNames, target = document) {
+      eventNames.forEach((eventName) => {
+        target.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          return false;
+        });
+      });
+    }
+
+    // إنشاء أو استرجاع معرّف محلي مخزّن في localStorage
+    function getOrCreateLocalId(storageKey, prefix) {
+      const id = localStorage.getItem(storageKey) ||
+                 prefix + Math.random().toString(36).substr(2, 9);
+      localStorage.setItem(storageKey, id);
+      return id;
+    }
+
+    // منصات التواصل المدعومة في لوحة التحكم
+    const SOCIAL_PLATFORMS = [
+      { value: 'fab fa-twitter', label: 'تويتر' },
+      { value: 'fab fa-instagram', label: 'إنستغرام' },
+      { value: 'fab fa-discord', label: 'ديسكورد' },
+      { value: 'fab fa-youtube', label: 'يوتيوب' },
+      { value: 'fab fa-facebook', label: 'فيسبوك' },
+      { value: 'fab fa-tiktok', label: 'تيك توك' },
+      { value: 'fab fa-snapchat', label: 'سناب شات' },
+      { value: 'fab fa-linkedin', label: 'لينكدإن' },
+      { value: 'fab fa-github', label: 'جيت هاب' },
+      { value: 'fab fa-whatsapp', label: 'واتساب' },
+      { value: 'fab fa-telegram', label: 'تلغرام' },
+      { value: 'fab fa-reddit', label: 'ريديت' },
+      { value: 'fab fa-pinterest', label: 'بينتريست' }
+    ];
+
+    // بناء عنصر تعديل رابط تواصل واحد في لوحة التحكم
+    function createSocialLinkItem(index, selectedPlatform = '', url = '') {
+      const options = SOCIAL_PLATFORMS.map(({ value, label }) => {
+        const selected = value.split(' ')[1] === selectedPlatform ? ' selected' : '';
+        return `<option value="${value}"${selected}>${label}</option>`;
+      }).join('\n            ');
+
+      const linkDiv = document.createElement('div');
+      linkDiv.className = 'social-link-item';
+      linkDiv.innerHTML = `
+          <select class="social-input platform-select" data-index="${index}">
+            ${options}
+          </select>
+          <input type="text" class="social-input url-input" value="${url}" placeholder="رابط المنصة" data-index="${index}">
+          <div class="link-controls">
+            <button class="admin-btn delete-btn" onclick="removeSocialLink(this)" style="background: #e74c3c;">
+              <i class="fas fa-trash"></i> حذف
+            </button>
+          </div>
+      `;
+      return linkDiv;
+    }
+
     // ==================== نظام التحكم السري ====================
     document.addEventListener('keydown', (e) => {
       keySequence.push(e.key.toLowerCase());
@@ -989,36 +1028,10 @@
     // تحميل روابط التواصل للتعديل
     function loadSocialLinksForEditing() {
       socialLinksContainer.innerHTML = '';
-      
+
       document.querySelectorAll('.social-icon').forEach((icon, index) => {
         const platform = icon.querySelector('i').className.split(' ')[1];
-        const url = icon.href;
-        
-        const linkDiv = document.createElement('div');
-        linkDiv.className = 'social-link-item';
-        linkDiv.innerHTML = `
-          <select class="social-input platform-select" data-index="${index}">
-            <option value="fab fa-twitter" ${platform === 'fa-twitter' ? 'selected' : ''}>تويتر</option>
-            <option value="fab fa-instagram" ${platform === 'fa-instagram' ? 'selected' : ''}>إنستغرام</option>
-            <option value="fab fa-discord" ${platform === 'fa-discord' ? 'selected' : ''}>ديسكورد</option>
-            <option value="fab fa-youtube" ${platform === 'fa-youtube' ? 'selected' : ''}>يوتيوب</option>
-            <option value="fab fa-facebook" ${platform === 'fa-facebook' ? 'selected' : ''}>فيسبوك</option>
-            <option value="fab fa-tiktok" ${platform === 'fa-tiktok' ? 'selected' : ''}>تيك توك</option>
-            <option value="fab fa-snapchat" ${platform === 'fa-snapchat' ? 'selected' : ''}>سناب شات</option>
-            <option value="fab fa-linkedin" ${platform === 'fa-linkedin' ? 'selected' : ''}>لينكدإن</option>
-            <option value="fab fa-github" ${platform === 'fa-github' ? 'selected' : ''}>جيت هاب</option>
-            <option value="fab fa-whatsapp" ${platform === 'fa-whatsapp' ? 'selected' : ''}>واتساب</option>
-            <option value="fab fa-pinterest" ${platform === 'fa-pinterest' ? 'selected' : ''}>بينتريست</option>
-          </select>
-          <input type="text" class="social-input url-input" value="${url}" placeholder="رابط المنصة" data-index="${index}">
-          <div class="link-controls">
-            <button class="admin-btn delete-btn" onclick="removeSocialLink(this)" style="background: #e74c3c;">
-              <i class="fas fa-trash"></i> حذف
-            </button>
-          </div>
-        `;
-        
-        socialLinksContainer.appendChild(linkDiv);
+        socialLinksContainer.appendChild(createSocialLinkItem(index, platform, icon.href));
       });
     }
 
@@ -1059,35 +1072,8 @@
 
     // إضافة منصة جديدة
     addSocialBtn.addEventListener('click', () => {
-      const newLinkDiv = document.createElement('div');
-      newLinkDiv.className = 'social-link-item';
       const newIndex = document.querySelectorAll('.social-link-item').length;
-      
-      newLinkDiv.innerHTML = `
-        <select class="social-input platform-select" data-index="${newIndex}">
-          <option value="fab fa-twitter">تويتر</option>
-          <option value="fab fa-instagram">إنستغرام</option>
-          <option value="fab fa-discord">ديسكورد</option>
-          <option value="fab fa-youtube">يوتيوب</option>
-          <option value="fab fa-facebook">فيسبوك</option>
-          <option value="fab fa-tiktok">تيك توك</option>
-          <option value="fab fa-snapchat">سناب شات</option>
-          <option value="fab fa-linkedin">لينكدإن</option>
-          <option value="fab fa-github">جيت هاب</option>
-          <option value="fab fa-whatsapp">واتساب</option>
-          <option value="fab fa-telegram">تلغرام</option>
-          <option value="fab fa-reddit">ريديت</option>
-          <option value="fab fa-pinterest">بينتريست</option>
-        </select>
-        <input type="text" class="social-input url-input" placeholder="رابط المنصة" data-index="${newIndex}">
-        <div class="link-controls">
-          <button class="admin-btn delete-btn" onclick="removeSocialLink(this)" style="background: #e74c3c;">
-            <i class="fas fa-trash"></i> حذف
-          </button>
-        </div>
-      `;
-      
-      socialLinksContainer.appendChild(newLinkDiv);
+      socialLinksContainer.appendChild(createSocialLinkItem(newIndex));
     });
 
     // إغلاق لوحة التحكم
@@ -1097,13 +1083,12 @@
     document.addEventListener('mousemove', function(e) {
       customCursor.style.left = e.clientX + 'px';
       customCursor.style.top = e.clientY + 'px';
-      
+
       const hoveredElement = document.elementFromPoint(e.clientX, e.clientY);
-      
-      if (hoveredElement && hoveredElement.closest('[data-hover="true"]')) {
-        customCursor.classList.add('hover');
-      } else {
-        customCursor.classList.remove('hover');
+      customCursor.classList.toggle('hover', Boolean(hoveredElement && hoveredElement.closest('[data-hover="true"]')));
+
+      if (!isGyroActive) {
+        updateContainerPosition(e.clientX, e.clientY);
       }
     });
 
@@ -1147,39 +1132,8 @@
       }
     }
 
-    // حركة الماوس العادية
-    document.addEventListener('mousemove', function(e) {
-      if (!isGyroActive) {
-        updateContainerPosition(e.clientX, e.clientY);
-      }
-    });
-
-    // ==================== منع النقر بالزر الأيمن ====================
-    document.addEventListener('contextmenu', function(e) {
-      e.preventDefault();
-      return false;
-    });
-
-    // منع النسخ واللصق والسحب والإفلات
-    document.addEventListener('copy', function(e) {
-      e.preventDefault();
-      return false;
-    });
-
-    document.addEventListener('cut', function(e) {
-      e.preventDefault();
-      return false;
-    });
-
-    document.addEventListener('paste', function(e) {
-      e.preventDefault();
-      return false;
-    });
-
-    document.addEventListener('dragstart', function(e) {
-      e.preventDefault();
-      return false;
-    });
+    // ==================== منع النسخ والقص واللصق والسحب وقائمة الزر الأيمن ====================
+    blockDefaultEvents(['contextmenu', 'copy', 'cut', 'paste', 'dragstart', 'selectstart']);
 
     // دعم تفاعل اللمس
     container.addEventListener('touchstart', function() {
@@ -1237,9 +1191,7 @@
 
     // ==================== نظام عداد الزوار مع Firebase ====================
     function updateVisitorCount() {
-      const visitorId = localStorage.getItem('visitorId') || 
-                       'visitor_' + Math.random().toString(36).substr(2, 9);
-      localStorage.setItem('visitorId', visitorId);
+      const visitorId = getOrCreateLocalId('visitorId', 'visitor_');
       
       const today = new Date().toDateString();
       const lastVisit = localStorage.getItem('lastVisit');
@@ -1267,9 +1219,7 @@
 
     // ==================== نظام الإعجاب مع Firebase ====================
     function setupReactions() {
-      const userId = localStorage.getItem('userReactionId') || 
-                    'user_' + Math.random().toString(36).substr(2, 9);
-      localStorage.setItem('userReactionId', userId);
+      const userId = getOrCreateLocalId('userReactionId', 'user_');
 
       const reactionsRef = database.ref('reactions');
       
@@ -1310,31 +1260,12 @@
           return false;
         }
       });
-      // منع كليك يمين
-      document.addEventListener('contextmenu', function(e) {
-        e.preventDefault();
-        return false;
-      });
+      // منع كليك يمين بزر الماوس الأيمن (بقية الأحداث تُمنع عبر blockDefaultEvents)
       document.addEventListener('mousedown', function(e) {
         if (e.button === 2) {
           e.preventDefault();
           return false;
         }
-      });
-      // منع السحب والإفلات
-      document.addEventListener('dragstart', function(e) {
-        e.preventDefault();
-        return false;
-      });
-      // منع تحديد النص
-      document.addEventListener('selectstart', function(e) {
-        e.preventDefault();
-        return false;
-      });
-      // منع النسخ
-      document.addEventListener('copy', function(e) {
-        e.preventDefault();
-        return false;
       });
     })();
   </script>
