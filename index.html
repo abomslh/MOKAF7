@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; script-src 'self' 'unsafe-inline' https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://www.googleapis.com https://*.googleapis.com;">
   <title>MOKAF7</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap');
@@ -787,7 +788,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" integrity="sha512-9usAa10IRO0HhonpyAIVpjrylPvoDwiPUiKdWk5t3PyolY1cOd4DSE0Ga+ri4AuTroPR5aQvXU9xC6qOPnzFeg==" crossorigin="anonymous" />
   <link rel="preload" as="image" href="my.png" />
 </head>
 <body>
@@ -821,25 +822,23 @@
         <div class="profile-name editable">مكافح</div>
         
         <div class="social-icons">
-          <a href="https://www.paypal.com/donate?hosted_button_id=3J4K85HF5PXS4" class="social-icon" data-hover="true" target="_blank">
+          <a href="https://www.paypal.com/donate?hosted_button_id=3J4K85HF5PXS4" class="social-icon" data-hover="true" target="_blank" rel="noopener noreferrer">
             <i class="fab fa-paypal"></i>
           </a>
-          <a href="https://www.instagram.com/mokaf7music/#" class="social-icon" data-hover="true" target="_blank">
+          <a href="https://www.instagram.com/mokaf7music/#" class="social-icon" data-hover="true" target="_blank" rel="noopener noreferrer">
             <i class="fab fa-instagram"></i>
           </a>
-          <a href="https://discord.com/invite/NE6vdDaS97" class="social-icon" data-hover="true" target="_blank">
+          <a href="https://discord.com/invite/NE6vdDaS97" class="social-icon" data-hover="true" target="_blank" rel="noopener noreferrer">
             <i class="fab fa-discord"></i>
           </a>
-          <a href="https://www.youtube.com/@MoKaF7Muzic" class="social-icon" data-hover="true" target="_blank">
+          <a href="https://www.youtube.com/@MoKaF7Muzic" class="social-icon" data-hover="true" target="_blank" rel="noopener noreferrer">
             <i class="fab fa-youtube"></i>
           </a>
-        </a>
-        <a href="http://kick.com/mokaf7" class="social-icon" data-hover="true" target="_blank">
+        <a href="https://kick.com/mokaf7" class="social-icon" data-hover="true" target="_blank" rel="noopener noreferrer">
           <i class="fa-brands fa-kickstarter"></i>
         </a>
 
-      </a>
-      <a href="https://www.tiktok.com/@mokaf7music" class="social-icon" data-hover="true" target="_blank">
+      <a href="https://www.tiktok.com/@mokaf7music" class="social-icon" data-hover="true" target="_blank" rel="noopener noreferrer">
         <i class="fab fa-tiktok"></i>
       </a>
 
@@ -862,11 +861,9 @@
           
           <!-- أزرار التصويت -->
           <div class="reactions">
-            </button>
             
             
               
-            </button>
           </div>
         </div>
       </div>
@@ -926,13 +923,17 @@
 };
     
     // Initialize Firebase
-    firebase.initializeApp(firebaseConfig);
-    const database = firebase.database();
-
-    // كلمة السر الجديدة
+    let database = null;
+    try {
+      if (typeof firebase !== 'undefined') {
+        firebase.initializeApp(firebaseConfig);
+        database = firebase.database();
+      }
+    } catch (error) {
+      database = null;
+    }
     
     let isAdmin = false;
-    let keySequence = [];
     let isGyroActive = false;
     let lastGyroUpdate = 0;
     let gyroTimeout;
@@ -951,19 +952,6 @@
     const profileName = document.querySelector('.profile-name');
     const aboutText = document.querySelector('.about-me p');
     const gyroIndicator = document.getElementById('gyroIndicator');
-
-    // ==================== نظام التحكم السري ====================
-    document.addEventListener('keydown', (e) => {
-      keySequence.push(e.key.toLowerCase());
-      if (keySequence.length > ADMIN_PASSWORD.length) {
-        keySequence.shift();
-      }
-      
-      if (keySequence.join('') === ADMIN_PASSWORD) {
-        activateAdminMode();
-        keySequence = [];
-      }
-    });
 
     // تفعيل وضع المدير
     function activateAdminMode() {
@@ -986,6 +974,18 @@
       adminPanel.style.display = 'none';
     }
 
+    function handleAdminHash() {
+      if (location.hash === '#admin') {
+        if (!isAdmin) {
+          activateAdminMode();
+        }
+      } else if (isAdmin) {
+        deactivateAdminMode();
+      }
+    }
+
+    window.addEventListener('hashchange', handleAdminHash);
+
     // تحميل روابط التواصل للتعديل
     function loadSocialLinksForEditing() {
       socialLinksContainer.innerHTML = '';
@@ -996,27 +996,51 @@
         
         const linkDiv = document.createElement('div');
         linkDiv.className = 'social-link-item';
-        linkDiv.innerHTML = `
-          <select class="social-input platform-select" data-index="${index}">
-            <option value="fab fa-twitter" ${platform === 'fa-twitter' ? 'selected' : ''}>تويتر</option>
-            <option value="fab fa-instagram" ${platform === 'fa-instagram' ? 'selected' : ''}>إنستغرام</option>
-            <option value="fab fa-discord" ${platform === 'fa-discord' ? 'selected' : ''}>ديسكورد</option>
-            <option value="fab fa-youtube" ${platform === 'fa-youtube' ? 'selected' : ''}>يوتيوب</option>
-            <option value="fab fa-facebook" ${platform === 'fa-facebook' ? 'selected' : ''}>فيسبوك</option>
-            <option value="fab fa-tiktok" ${platform === 'fa-tiktok' ? 'selected' : ''}>تيك توك</option>
-            <option value="fab fa-snapchat" ${platform === 'fa-snapchat' ? 'selected' : ''}>سناب شات</option>
-            <option value="fab fa-linkedin" ${platform === 'fa-linkedin' ? 'selected' : ''}>لينكدإن</option>
-            <option value="fab fa-github" ${platform === 'fa-github' ? 'selected' : ''}>جيت هاب</option>
-            <option value="fab fa-whatsapp" ${platform === 'fa-whatsapp' ? 'selected' : ''}>واتساب</option>
-            <option value="fab fa-pinterest" ${platform === 'fa-pinterest' ? 'selected' : ''}>بينتريست</option>
-          </select>
-          <input type="text" class="social-input url-input" value="${url}" placeholder="رابط المنصة" data-index="${index}">
-          <div class="link-controls">
-            <button class="admin-btn delete-btn" onclick="removeSocialLink(this)" style="background: #e74c3c;">
-              <i class="fas fa-trash"></i> حذف
-            </button>
-          </div>
-        `;
+        const platformSelect = document.createElement('select');
+        platformSelect.className = 'social-input platform-select';
+        platformSelect.setAttribute('data-index', index);
+        [
+          ['fab fa-twitter', 'تويتر'],
+          ['fab fa-instagram', 'إنستغرام'],
+          ['fab fa-discord', 'ديسكورد'],
+          ['fab fa-youtube', 'يوتيوب'],
+          ['fab fa-facebook', 'فيسبوك'],
+          ['fab fa-tiktok', 'تيك توك'],
+          ['fab fa-snapchat', 'سناب شات'],
+          ['fab fa-linkedin', 'لينكدإن'],
+          ['fab fa-github', 'جيت هاب'],
+          ['fab fa-whatsapp', 'واتساب'],
+          ['fab fa-pinterest', 'بينتريست']
+        ].forEach(([value, label]) => {
+          const option = document.createElement('option');
+          option.value = value;
+          option.textContent = label;
+          if (platform === value.split(' ')[1]) {
+            option.selected = true;
+          }
+          platformSelect.appendChild(option);
+        });
+
+        const urlInput = document.createElement('input');
+        urlInput.type = 'text';
+        urlInput.className = 'social-input url-input';
+        urlInput.value = url;
+        urlInput.placeholder = 'رابط المنصة';
+        urlInput.setAttribute('data-index', index);
+
+        const linkControls = document.createElement('div');
+        linkControls.className = 'link-controls';
+        const deleteButton = document.createElement('button');
+        deleteButton.className = 'admin-btn delete-btn';
+        deleteButton.type = 'button';
+        deleteButton.style.background = '#e74c3c';
+        deleteButton.addEventListener('click', () => removeSocialLink(deleteButton));
+        const deleteIcon = document.createElement('i');
+        deleteIcon.className = 'fas fa-trash';
+        deleteButton.append(deleteIcon, ' حذف');
+        linkControls.appendChild(deleteButton);
+
+        linkDiv.append(platformSelect, urlInput, linkControls);
         
         socialLinksContainer.appendChild(linkDiv);
       });
@@ -1025,7 +1049,18 @@
     // حذف رابط تواصل
     function removeSocialLink(button) {
       const linkItem = button.closest('.social-link-item');
-      linkItem.remove();
+      if (linkItem) {
+        linkItem.remove();
+      }
+    }
+
+    function isValidSocialUrl(value) {
+      try {
+        const url = new URL(value);
+        return url.protocol === 'http:' || url.protocol === 'https:';
+      } catch (error) {
+        return false;
+      }
     }
 
     // حفظ التغييرات
@@ -1042,13 +1077,16 @@
         const platform = linkItem.querySelector('.platform-select').value;
         const url = linkItem.querySelector('.url-input').value;
         
-        if (url) {
+        if (isValidSocialUrl(url)) {
           const newIcon = document.createElement('a');
           newIcon.className = 'social-icon';
           newIcon.href = url;
           newIcon.target = '_blank';
+          newIcon.setAttribute('rel', 'noopener noreferrer');
           newIcon.setAttribute('data-hover', 'true');
-          newIcon.innerHTML = `<i class="${platform}"></i>`;
+          const iconElement = document.createElement('i');
+          iconElement.className = platform;
+          newIcon.appendChild(iconElement);
           socialIcons.appendChild(newIcon);
         }
       });
@@ -1237,6 +1275,11 @@
 
     // ==================== نظام عداد الزوار مع Firebase ====================
     function updateVisitorCount() {
+      const visitorCount = document.getElementById('visitorCount');
+      if (!database || !visitorCount) {
+        return;
+      }
+
       const visitorId = localStorage.getItem('visitorId') || 
                        'visitor_' + Math.random().toString(36).substr(2, 9);
       localStorage.setItem('visitorId', visitorId);
@@ -1261,12 +1304,20 @@
 
       // مراقبة التغييرات في الوقت الحقيقي
       database.ref('visitors/count').on('value', (snapshot) => {
-        document.getElementById('visitorCount').textContent = snapshot.val() || 0;
+        visitorCount.textContent = snapshot.val() || 0;
       });
     }
 
     // ==================== نظام الإعجاب مع Firebase ====================
     function setupReactions() {
+      const likeCount = document.getElementById('likeCount');
+      const dislikeCount = document.getElementById('dislikeCount');
+      const likeBtn = document.getElementById('likeBtn');
+      const dislikeBtn = document.getElementById('dislikeBtn');
+      if (!database || !likeCount || !dislikeCount || !likeBtn || !dislikeBtn) {
+        return;
+      }
+
       const userId = localStorage.getItem('userReactionId') || 
                     'user_' + Math.random().toString(36).substr(2, 9);
       localStorage.setItem('userReactionId', userId);
@@ -1277,17 +1328,16 @@
       reactionsRef.on('value', (snapshot) => {
         const data = snapshot.val() || { likes: 0, dislikes: 0, likedBy: {}, dislikedBy: {} };
         
-        document.getElementById('likeCount').textContent = data.likes || 0;
-        document.getElementById('dislikeCount').textContent = data.dislikes || 0;
+        likeCount.textContent = data.likes || 0;
+        dislikeCount.textContent = data.dislikes || 0;
         
         // تحديث حالة الأزرار
-        const likeBtn = document.getElementById('likeBtn');
-        const dislikeBtn = document.getElementById('dislikeBtn');
-        
         likeBtn.classList.toggle('active', data.likedBy && data.likedBy[userId]);
         dislikeBtn.classList.toggle('active', data.dislikedBy && data.dislikedBy[userId]);
       });
     }
+
+    handleAdminHash();
 
     // استدعاء الدوال عند تحميل الصفحة
     window.addEventListener('DOMContentLoaded', () => {
